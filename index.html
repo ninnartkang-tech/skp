@@ -232,7 +232,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
         <div>
           <h2 class="text-lg font-bold text-sky-900">🛡️ แผงควบคุมผู้ดูแลระบบ (Admin)</h2>
-          <p class="text-xs text-slate-500">จัดการตราสัญลักษณ์โรงเรียน ค้นหารหัสผ่าน เปลี่ยนรหัสผ่าน และสำรองข้อมูล</p>
+          <p class="text-xs text-slate-500">จัดการตราสัญลักษณ์โรงเรียน ข้อความติดต่อ และสำรองข้อมูล</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
           <button type="button" onclick="triggerSchoolLogoUpload()" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold">📷 เปลี่ยนตราสัญลักษณ์โรงเรียน</button>
@@ -241,18 +241,12 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
-          <h3 class="font-bold text-sm text-slate-800">🔑 จัดการบัญชีผู้ใช้และค้นหารหัสผ่าน</h3>
-          <div id="admin-users-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm text-slate-800">💬 กล่องข้อความติดต่อ Admin ล่าสุด</h3>
+          <button type="button" onclick="openModal('admin-chat-modal')" class="text-xs text-sky-700 font-semibold hover:underline">เปิดห้องแชทเต็ม</button>
         </div>
-        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-800">💬 กล่องข้อความติดต่อ Admin ล่าสุด</h3>
-            <button type="button" onclick="openModal('admin-chat-modal')" class="text-xs text-sky-700 font-semibold hover:underline">เปิดห้องแชทเต็ม</button>
-          </div>
-          <div id="admin-inbox-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
-        </div>
+        <div id="admin-inbox-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
       </div>
     </section>
 
@@ -329,8 +323,8 @@
       </div>
       <form onsubmit="submitLogin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสประจำตัวนักเรียน 5 หลัก หรือ รหัสคุณครู (เช่น T001)</label>
-          <input id="login-id" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" placeholder="เช่น 12345 หรือ T001" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล หรือ รหัสประจำตัว (เช่น 12345 หรือ T001)</label>
+          <input id="login-id" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="เช่น name@skp.ac.th หรือ 12345" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
@@ -366,7 +360,7 @@
             <input id="reg-student-id" type="text" maxlength="5" pattern="\d{5}" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="เช่น 16178" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล (ห้ามตั้งชื่อหรือนามสกุลซ้ำกับผู้อื่น)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
             <input id="reg-student-name" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="ชื่อและนามสกุลจริง" />
           </div>
           <div class="grid grid-cols-3 gap-2">
@@ -398,7 +392,7 @@
             <input id="reg-teacher-id" type="text" maxlength="4" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 uppercase" placeholder="ตัวอย่าง T000" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล (ต้องมี นาย / นาง / นางสาว นำหน้า และห้ามซ้ำ)</label>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล (ต้องมี นาย / นาง / นางสาว นำหน้า)</label>
             <input id="reg-teacher-name" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="ตัวอย่าง นาย นินนาท บำรุงสกุลสวัสดิ์" />
           </div>
         </div>
@@ -481,7 +475,7 @@
           <input id="edit-avatar-file" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-pink-50 file:text-pink-700 file:font-semibold" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล (ห้ามซ้ำกับผู้อื่น)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล</label>
           <input id="edit-profile-name" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
         </div>
         <div id="edit-student-class-fields" class="grid grid-cols-3 gap-2">
@@ -678,43 +672,9 @@
       }
     }
 
-    // ล็อกสิทธิ์ Admin เฉพาะบัญชี id '99999' และ role === 'admin' เท่านั้น
     function isAdminUser(user) {
       if (!user) return false;
-      return (
-        user.role === 'admin' &&
-        String(user.id) === '99999'
-      );
-    }
-
-    // ระบบตรวจสอบชื่อและนามสกุลซ้ำทั้งระบบ
-    function extractSurname(fullName) {
-      const cleaned = String(fullName || '')
-        .replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง)\s*/g, '')
-        .trim();
-      const parts = cleaned.split(/\s+/).filter(Boolean);
-      return parts.length >= 2 ? parts[parts.length - 1].toLowerCase() : '';
-    }
-
-    function normalizeFullName(fullName) {
-      return String(fullName || '')
-        .replace(/^(ด\.ช\.|ด\.ญ\.|นาย|นางสาว|นาง)\s*/g, '')
-        .trim()
-        .replace(/\s+/g, ' ')
-        .toLowerCase();
-    }
-
-    function isDuplicateNameOrSurname(name, excludeUserId = null) {
-      const targetFull = normalizeFullName(name);
-      const targetSurname = extractSurname(name);
-      return db.users.some((u) => {
-        if (excludeUserId && String(u.id) === String(excludeUserId)) return false;
-        const uFull = normalizeFullName(u.name);
-        const uSurname = extractSurname(u.name);
-        if (targetFull && uFull && targetFull === uFull) return true;
-        if (targetSurname && uSurname && targetSurname === uSurname) return true;
-        return false;
-      });
+      return user.role === 'admin' && String(user.id) === '99999';
     }
 
     function getCurrentUser() {
@@ -728,7 +688,7 @@
         window.currentUser = null;
         return null;
       }
-      if (String(found.id) === '99999' && found.role !== 'admin') {
+      if (isAdminUser(found) && found.role !== 'admin') {
         found.role = 'admin';
         saveDB();
       }
@@ -829,10 +789,6 @@
           window.showToast('รหัสประจำตัวนักเรียนหรือคุณครูซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
           return;
         }
-        if (isDuplicateNameOrSurname(name)) {
-          window.showToast('ชื่อหรือนามสกุลนี้มีผู้ใช้งานแล้ว ห้ามตั้งชื่อหรือนามสกุลซ้ำกับผู้อื่น (ติดต่อ Admin)', 'error');
-          return;
-        }
         newUser = {
           id,
           name,
@@ -862,10 +818,6 @@
           window.showToast('รหัสประจำตัวนักเรียนหรือคุณครูซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
           return;
         }
-        if (isDuplicateNameOrSurname(name)) {
-          window.showToast('ชื่อหรือนามสกุลนี้มีผู้ใช้งานแล้ว ห้ามตั้งชื่อหรือนามสกุลซ้ำกับผู้อื่น (ติดต่อ Admin)', 'error');
-          return;
-        }
         newUser = {
           id,
           name,
@@ -888,11 +840,30 @@
       window.showToast(`สร้างบัญชี ${newUser.name} สำเร็จแล้ว`, 'success');
     }
 
-    function submitLogin(event) {
+    async function submitLogin(event) {
       event.preventDefault();
-      const loginId = document.getElementById('login-id').value.trim().toUpperCase();
+      const rawId = document.getElementById('login-id').value.trim();
       const password = document.getElementById('login-password').value;
 
+      if (window.sbAuth) {
+        const email = rawId.includes('@') ? rawId : `${rawId.toLowerCase()}@skp.local`;
+        try {
+          const authUser = await window.sbAuth.login(email, password);
+          const profile = await window.sbAuth.getProfile();
+          const mappedId = profile?.role === 'admin' ? '99999' : (authUser?.id || rawId);
+          localStorage.setItem(SESSION_STORAGE_KEY, mappedId);
+          window.closeModal('login-modal');
+          event.target.reset();
+          await renderAll();
+          window.showToast(`ยินดีต้อนรับ ${profile?.display_name || authUser?.email || rawId}`, 'success');
+          return;
+        } catch (err) {
+          window.showToast(err?.message || 'เข้าสู่ระบบไม่สำเร็จ', 'error');
+          return;
+        }
+      }
+
+      const loginId = rawId.toUpperCase();
       const found = db.users.find(
         (u) => String(u.id).toUpperCase() === loginId && u.password === password
       );
@@ -903,15 +874,22 @@
       localStorage.setItem(SESSION_STORAGE_KEY, found.id);
       window.closeModal('login-modal');
       event.target.reset();
-      renderAll();
+      await renderAll();
       window.showToast(`ยินดีต้อนรับ ${found.name}`, 'success');
     }
 
-    function logoutUser() {
+    async function logoutUser() {
+      if (window.sbAuth) {
+        try {
+          await window.sbAuth.logout();
+        } catch (err) {
+          // ignore logout errors on local fallback
+        }
+      }
       localStorage.removeItem(SESSION_STORAGE_KEY);
       window.currentUser = null;
       window.switchView('feed');
-      renderAll();
+      await renderAll();
       window.showToast('ออกจากระบบแล้ว', 'info');
     }
 
@@ -1012,15 +990,6 @@
       const nextRoom = document.getElementById('edit-profile-room') ? document.getElementById('edit-profile-room').value : me.room;
       const nextNumber = document.getElementById('edit-profile-number') ? document.getElementById('edit-profile-number').value : me.number;
       const avatarFile = document.getElementById('edit-avatar-file').files && document.getElementById('edit-avatar-file').files[0];
-
-      if (!nextName) {
-        window.showToast('กรุณากรอกชื่อ - นามสกุล', 'warn');
-        return;
-      }
-      if (isDuplicateNameOrSurname(nextName, me.id)) {
-        window.showToast('ชื่อหรือนามสกุลนี้มีผู้ใช้งานแล้ว ห้ามตั้งซ้ำกับผู้อื่น', 'error');
-        return;
-      }
 
       const applyProfileUpdate = (avatarDataUrl) => {
         if (nextName) me.name = nextName;
@@ -1475,54 +1444,15 @@
         : '<p class="text-slate-400 text-center py-4">ยังไม่มีการแจ้งเตือน</p>';
     };
 
-    function renderAdminPanel() {
-      const user = getCurrentUser();
-      const admin = isAdminUser(user);
+    async function renderAdminPanel() {
       const adminPanel = document.getElementById('admin-panel');
-      if (adminPanel) adminPanel.classList.toggle('hidden', !admin);
       const adminLogoNavBtn = document.getElementById('admin-logo-nav-btn');
-      if (adminLogoNavBtn) adminLogoNavBtn.classList.toggle('hidden', !admin);
-      if (!admin) return;
+      const profile = window.sbAuth ? await window.sbAuth.getProfile() : null;
+      const isAdmin = profile?.role === 'admin' || isAdminUser(getCurrentUser());
 
-      const usersList = document.getElementById('admin-users-list');
-      if (!usersList) return;
-      const queryEl = document.getElementById('admin-password-search');
-      const query = queryEl ? queryEl.value.trim().toLowerCase() : '';
-
-      if (!usersList.dataset.initialized) {
-        usersList.dataset.initialized = 'true';
-        usersList.insertAdjacentHTML('beforebegin', `
-          <form onsubmit="submitAdminChangePassword(event)" class="bg-white p-3 rounded-2xl border border-sky-200 space-y-2 mb-3">
-            <div class="font-bold text-xs text-sky-800">🔐 ฟอร์มเปลี่ยนรหัสผ่านสำหรับ Admin</div>
-            <input id="admin-cp-target-id" type="text" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs uppercase" placeholder="1. เลขประจำตัวนักเรียน / รหัสครู ที่ต้องการเปลี่ยน (เช่น 12345 หรือ T001)" />
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="admin-cp-new-pw" type="password" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" placeholder="2. รหัสผ่านที่ต้องเปลี่ยน" />
-              <input id="admin-cp-confirm-pw" type="password" required class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" placeholder="3. ยืนยันรหัสให้ตรงกับช่องที่ 2" />
-            </div>
-            <button type="submit" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-semibold py-1.5 rounded-xl text-xs">บันทึกการเปลี่ยนรหัสผ่าน</button>
-          </form>
-          <div class="mb-2">
-            <input id="admin-password-search" type="text" oninput="renderAdminPanel()" value="${query}" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white" placeholder="🔍 ค้นหารหัสผ่านด้วยชื่อ, เลขประจำตัวนักเรียน หรือรหัสคุณครู..." />
-          </div>
-        `);
-      }
-
-      const filteredUsers = db.users.filter((u) => {
-        if (!query) return true;
-        return String(u.id || '').toLowerCase().includes(query) || String(u.name || '').toLowerCase().includes(query);
-      });
-
-      usersList.innerHTML = filteredUsers.length
-        ? filteredUsers.map((u) => `
-            <div class="flex items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-              <div>
-                <div class="font-semibold text-slate-800">${u.name}${badgeHTML(u)}</div>
-                <div class="text-[11px] text-slate-500">รหัส: <span class="font-semibold text-slate-700">${u.id}</span> • รหัสผ่าน: <span class="font-mono font-semibold text-sky-700">${u.password}</span></div>
-              </div>
-              <button type="button" onclick="fillAdminTargetId('${u.id}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold shrink-0">เลือกเปลี่ยน</button>
-            </div>
-          `).join('')
-        : '<p class="text-slate-400 text-center py-3">ไม่พบบัญชีที่ค้นหา</p>';
+      if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
+      if (adminLogoNavBtn) adminLogoNavBtn.classList.toggle('hidden', !isAdmin);
+      if (!isAdmin) return;
 
       const inboxList = document.getElementById('admin-inbox-list');
       if (!inboxList) return;
@@ -1549,43 +1479,6 @@
             </div>
           `).join('')
         : '<p class="text-slate-400">ยังไม่มีข้อความติดต่อ</p>';
-    }
-
-    function fillAdminTargetId(targetId) {
-      const input = document.getElementById('admin-cp-target-id');
-      if (input) {
-        input.value = targetId;
-        input.focus();
-      }
-    }
-
-    function submitAdminChangePassword(event) {
-      event.preventDefault();
-      const user = getCurrentUser();
-      if (!isAdminUser(user)) {
-        window.showToast('เฉพาะ Admin เท่านั้นที่เปลี่ยนรหัสผ่านผู้อื่นได้', 'error');
-        return;
-      }
-      const targetId = document.getElementById('admin-cp-target-id').value.trim().toUpperCase();
-      const nextPw = document.getElementById('admin-cp-new-pw').value;
-      const confirmPw = document.getElementById('admin-cp-confirm-pw').value;
-
-      if (nextPw !== confirmPw) {
-        window.showToast('ยืนยันรหัสผ่านไม่ตรงกับช่องที่ 2', 'error');
-        return;
-      }
-      const target = db.users.find((u) => u.id.toUpperCase() === targetId);
-      if (!target) {
-        window.showToast('ไม่พบบัญชีที่มีรหัสประจำตัวนี้', 'error');
-        return;
-      }
-      target.password = nextPw;
-      saveDB();
-      document.getElementById('admin-cp-target-id').value = '';
-      document.getElementById('admin-cp-new-pw').value = '';
-      document.getElementById('admin-cp-confirm-pw').value = '';
-      renderAdminPanel();
-      window.showToast(`เปลี่ยนรหัสผ่านของ ${target.name} (${target.id}) เรียบร้อยแล้ว`, 'success');
     }
 
     function exportBackupJSON() {
@@ -1802,7 +1695,7 @@
         : '<p class="col-span-full text-center text-sm text-slate-400 py-8">ยังไม่มีผลงานที่เผยแพร่</p>';
     }
 
-    function renderAll() {
+    async function renderAll() {
       const user = getCurrentUser();
       const authNav = document.getElementById('auth-nav-actions');
       if (authNav) {
@@ -1826,7 +1719,7 @@
       }
 
       window.applySchoolLogo();
-      renderAdminPanel();
+      await renderAdminPanel();
       renderFeed();
       renderUpdates();
       const profileView = document.getElementById('profile-view');
@@ -1850,39 +1743,40 @@
 
     renderAll();
   </script>
-<script type="module">
-  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-  const supabase = createClient(
-    "https://fbaveolblvlzjgdganvu.supabase.co",
-    "sb_publishable_5V1CBaQsYSTNKFqOjVxBPQ_qyFA4aKW"
-  );
+    const supabase = createClient(
+      "https://fbaveolblvlzjgdganvu.supabase.co",
+      "sb_publishable_5V1CBaQsYSTNKFqOjVxBPQ_qyFA4aKW"
+    );
 
-  window.sbAuth = {
-    async login(email, password) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      return data.user;
-    },
-    async logout() {
-      await supabase.auth.signOut();
-    },
-    async resetPassword(email) {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname,
-      });
-      if (error) throw error;
-    },
-    async getProfile() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return null;
-      const { data } = await supabase
-        .from("profiles")
-        .select("role, display_name")
-        .eq("id", user.id)
-        .single();
-      return data || null;
-    }
-  };
-</script>
+    window.sbAuth = {
+      async login(email, password) {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        return data.user;
+      },
+      async logout() {
+        await supabase.auth.signOut();
+      },
+      async resetPassword(email) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname,
+        });
+        if (error) throw error;
+      },
+      async getProfile() {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return null;
+        const { data } = await supabase
+          .from("profiles")
+          .select("role, display_name")
+          .eq("id", user.id)
+          .single();
+        return data || null;
+      }
+    };
+  </script>
+</body>
 </html>
