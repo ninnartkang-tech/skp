@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>สกป. Gallery 🩷💙 - โรงเรียนนวมินทราชินูทิศ สวนกุหลาบวิทยาลัย ปทุมธานี</title>
-  <!-- Favicon & Link Preview Image (School Emblem) -->
   <link id="dynamic-favicon" rel="icon" type="image/jpeg" href="./skp1.jpg" />
   <meta property="og:title" content="สกป. Gallery 🩷💙 - นวมินทราชินูทิศ สวนกุหลาบวิทยาลัย ปทุมธานี" />
   <meta property="og:description" content="พื้นที่แสดงผลงานและภาพถ่ายออนไลน์ โรงเรียนนวมินทราชินูทิศ สวนกุหลาบวิทยาลัย ปทุมธานี" />
@@ -32,17 +31,27 @@
     window.LOGO_STORAGE_KEY = 'skp_gallery_school_logo_v1';
     window.DEFAULT_SCHOOL_LOGO = "./skp1.jpg";
 
+    window.escapeHTML = function escapeHTML(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    };
+
     window.applySchoolLogo = function applySchoolLogo() {
       const savedLogo = localStorage.getItem(window.LOGO_STORAGE_KEY) || window.DEFAULT_SCHOOL_LOGO;
+      const safeLogo = (savedLogo.startsWith('data:image/') || savedLogo.startsWith('./') || savedLogo.startsWith('https://'))
+        ? savedLogo
+        : window.DEFAULT_SCHOOL_LOGO;
       document.querySelectorAll('[data-school-logo]').forEach((el) => {
         if (el.tagName === 'IMG') {
-          el.src = savedLogo;
+          el.src = safeLogo;
         }
       });
       const favicon = document.getElementById('dynamic-favicon');
-      if (favicon) {
-        favicon.href = savedLogo;
-      }
+      if (favicon) favicon.href = safeLogo;
     };
 
     window.closeModal = function closeModal(modalId) {
@@ -116,7 +125,7 @@
       const user = typeof getCurrentUser === 'function' ? getCurrentUser() : window.currentUser;
       const isAdmin = typeof isAdminUser === 'function' ? isAdminUser(user) : false;
       if (!isAdmin) {
-        window.showToast('เฉพาะ Admin (นินนาท บำรุงสกุลสวัสดิ์) เท่านั้นที่เปลี่ยนตราสัญลักษณ์โรงเรียนได้', 'error');
+        window.showToast('เฉพาะ Admin เท่านั้นที่เปลี่ยนตราสัญลักษณ์โรงเรียนได้', 'error');
         return;
       }
       const input = document.getElementById('school-logo-input');
@@ -142,7 +151,7 @@
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUrl = e.target && e.target.result;
-        if (!dataUrl) return;
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return;
         try {
           localStorage.setItem(window.LOGO_STORAGE_KEY, dataUrl);
           window.applySchoolLogo();
@@ -168,10 +177,8 @@
   </script>
 </head>
 <body class="text-slate-800">
-  <!-- Hidden File Inputs -->
   <input id="school-logo-input" type="file" accept="image/*" class="hidden" onchange="handleSchoolLogoUpload(event)" />
 
-  <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-pink-100">
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <button type="button" onclick="switchView('feed')" class="flex items-center gap-3 text-left">
@@ -209,7 +216,6 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
-    <!-- Hero Banner -->
     <section class="rounded-3xl skp-gradient text-white p-6 sm:p-8 shadow-md flex flex-col sm:flex-row items-center justify-between gap-6">
       <div class="flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
         <div class="skp-ring w-24 h-24 shrink-0">
@@ -227,12 +233,12 @@
       </div>
     </section>
 
-    <!-- Admin Control Panel -->
+    <!-- Admin Control Panel (No password lookup or reset form in client UI) -->
     <section id="admin-panel" class="hidden rounded-3xl bg-white border-2 border-sky-200 p-5 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 pb-3">
         <div>
           <h2 class="text-lg font-bold text-sky-900">🛡️ แผงควบคุมผู้ดูแลระบบ (Admin)</h2>
-          <p class="text-xs text-slate-500">จัดการตราสัญลักษณ์โรงเรียน ข้อความติดต่อ และสำรองข้อมูล</p>
+          <p class="text-xs text-slate-500">จัดการตราสัญลักษณ์โรงเรียน ข้อความติดต่อ และสำรองข้อมูล (การรีเซ็ตรหัสผ่านทำผ่าน Supabase Auth)</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs">
           <button type="button" onclick="triggerSchoolLogoUpload()" class="px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white font-semibold">📷 เปลี่ยนตราสัญลักษณ์โรงเรียน</button>
@@ -241,16 +247,21 @@
         </div>
       </div>
 
-      <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm text-slate-800">💬 กล่องข้อความติดต่อ Admin ล่าสุด</h3>
-          <button type="button" onclick="openModal('admin-chat-modal')" class="text-xs text-sky-700 font-semibold hover:underline">เปิดห้องแชทเต็ม</button>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+          <h3 class="font-bold text-sm text-slate-800">👥 รายชื่อบัญชีในระบบ</h3>
+          <div id="admin-users-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
         </div>
-        <div id="admin-inbox-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+        <div class="rounded-2xl bg-slate-50 p-4 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-slate-800">💬 กล่องข้อความติดต่อ Admin ล่าสุด</h3>
+            <button type="button" onclick="openModal('admin-chat-modal')" class="text-xs text-sky-700 font-semibold hover:underline">เปิดห้องแชทเต็ม</button>
+          </div>
+          <div id="admin-inbox-list" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+        </div>
       </div>
     </section>
 
-    <!-- Public Feed View (Single Column) -->
     <section id="feed-view" class="space-y-4">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-bold text-slate-900">📸 ฟีดผลงานสาธารณะ</h2>
@@ -259,7 +270,6 @@
       <div id="feed-grid" class="flex flex-col items-center max-w-2xl mx-auto gap-5"></div>
     </section>
 
-    <!-- Updates Suggestion View -->
     <section id="updates-view" class="hidden rounded-3xl bg-white border border-pink-100 p-6 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -271,7 +281,6 @@
       <div id="updates-list" class="space-y-3"></div>
     </section>
 
-    <!-- Profile View -->
     <section id="profile-view" class="hidden rounded-3xl bg-white border border-pink-100 p-6 shadow-sm space-y-6">
       <div class="flex flex-col sm:flex-row items-center sm:items-start gap-5 border-b border-pink-100 pb-6">
         <div id="profile-avatar-wrap" class="skp-ring w-24 h-24 shrink-0"></div>
@@ -291,7 +300,7 @@
           </div>
           <div id="profile-owner-actions" class="hidden flex flex-wrap justify-center sm:justify-start gap-2 pt-2">
             <button type="button" onclick="openEditProfileModal()" class="px-4 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs font-semibold">✏️ แก้ไขโปรไฟล์</button>
-            <button type="button" onclick="openChangePasswordModal()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">🔑 เปลี่ยนรหัสผ่าน</button>
+            <button type="button" onclick="requestPasswordResetEmail()" class="px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold">🔑 ส่งลิงก์รีเซ็ตรหัสผ่าน</button>
           </div>
         </div>
       </div>
@@ -302,7 +311,6 @@
       </div>
     </section>
 
-    <!-- Footer & Disciplinary Notice -->
     <footer class="rounded-3xl bg-white/90 border border-pink-100 p-5 text-center space-y-2 text-xs text-slate-600">
       <div class="flex items-center justify-center gap-2 font-semibold text-pink-700">
         <img data-school-logo src="" alt="ตราโรงเรียน" class="w-6 h-6 rounded-full object-cover" />
@@ -323,26 +331,26 @@
       </div>
       <form onsubmit="submitLogin(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล หรือ รหัสประจำตัว (เช่น 12345 หรือ T001)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมลบัญชี หรือ รหัสประจำตัว</label>
           <input id="login-id" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="เช่น name@skp.ac.th หรือ 12345" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
-          <input id="login-password" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="กรอกรหัสผ่านให้ตรง 100%" />
+          <input id="login-password" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="กรอกรหัสผ่าน" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl skp-gradient text-white font-bold text-sm">เข้าสู่ระบบ</button>
       </form>
-      <div class="text-xs text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-100">
-        ⚠️ ห้ามเข้าสู่ระบบของผู้อื่นโดยไม่ได้รับอนุญาต หากฝ่าฝืนต้องรับโทษทางวินัยของโรงเรียน ผู้สร้างเว็บไม่มีส่วนเกี่ยวข้อง
-      </div>
       <div class="flex items-center justify-between text-xs pt-1">
-        <button type="button" onclick="closeModal('login-modal'); openRegisterModal('student');" class="text-pink-700 font-semibold hover:underline">สมัครบัญชีนักเรียน</button>
-        <button type="button" onclick="closeModal('login-modal'); openRegisterModal('teacher');" class="text-sky-700 font-semibold hover:underline">สมัครบัญชีคุณครู</button>
+        <button type="button" onclick="requestPasswordResetEmail()" class="text-slate-600 hover:underline">ลืมรหัสผ่าน?</button>
+        <div class="flex gap-3">
+          <button type="button" onclick="closeModal('login-modal'); openRegisterModal('student');" class="text-pink-700 font-semibold hover:underline">สมัครนักเรียน</button>
+          <button type="button" onclick="closeModal('login-modal'); openRegisterModal('teacher');" class="text-sky-700 font-semibold hover:underline">สมัครคุณครู</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Register Modal (Student & Teacher) -->
+  <!-- Register Modal -->
   <div id="register-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -400,11 +408,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ตั้งรหัสผ่าน</label>
-            <input id="reg-password" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="รหัสผ่านที่จำได้" />
+            <input id="reg-password" type="password" required minlength="8" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="อย่างน้อย 8 ตัวอักษร" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่านอีกครั้ง</label>
-            <input id="reg-password-confirm" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="ต้องตรงกับช่องแรก" />
+            <input id="reg-password-confirm" type="password" required minlength="8" class="w-full px-3.5 py-2 rounded-xl border border-slate-200" placeholder="ต้องตรงกับช่องแรก" />
           </div>
         </div>
 
@@ -454,7 +462,7 @@
     <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl text-center">
       <div class="text-3xl">⚠️</div>
       <h3 class="text-lg font-bold text-rose-700">ยืนยันการลบโพสต์หรือรูปภาพ</h3>
-      <p class="text-sm text-slate-600">คุณยืนยันไหมที่จะลบข้อความหรือรูปภาพของคุณ หากกดยืนยันโพสต์จะหายไปถาวรและไม่สามารถกู้คืนได้ แต่หากกดยกเลิกทุกอย่างจะอยู่ตามปกติ</p>
+      <p class="text-sm text-slate-600">หากกดยืนยันโพสต์จะหายไปถาวรและไม่สามารถกู้คืนได้</p>
       <div class="grid grid-cols-2 gap-2.5 pt-2">
         <button type="button" onclick="closeModal('delete-confirm-modal')" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">ยกเลิก</button>
         <button id="confirm-delete-post-btn" type="button" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm">ยืนยันลบถาวร</button>
@@ -471,7 +479,7 @@
       </div>
       <form onsubmit="submitEditProfile(event)" class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รูปโปรไฟล์วงกลม (เว้นว่างเพื่อใช้ตัวอักษรแรก)</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รูปโปรไฟล์วงกลม</label>
           <input id="edit-avatar-file" type="file" accept="image/*" class="w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-pink-50 file:text-pink-700 file:font-semibold" />
         </div>
         <div>
@@ -501,34 +509,9 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">ข้อความปักหมุดในหน้าโปรไฟล์</label>
-          <input id="edit-profile-pinned" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="ติดอะไรก็ได้ในหน้าโปรไฟล์ตัวเอง" />
+          <input id="edit-profile-pinned" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl skp-gradient text-white font-bold text-sm">บันทึกโปรไฟล์</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- User Change Password Modal -->
-  <div id="change-password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-sky-800">เปลี่ยนรหัสผ่านบัญชี</h3>
-        <button type="button" onclick="closeModal('change-password-modal')" class="text-slate-400 hover:text-slate-700 text-xl">✕</button>
-      </div>
-      <form onsubmit="submitUserChangePassword(event)" class="space-y-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">1. รหัสผ่านปัจจุบัน (ต้องตรง 100% หากลืมกรุณาติดต่อ Admin)</label>
-          <input id="user-cp-current" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">2. รหัสผ่านใหม่ที่จะใช้</label>
-          <input id="user-cp-new" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">3. ยืนยันรหัสผ่านให้ตรงกับช่องที่ 2</label>
-          <input id="user-cp-confirm" type="password" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm">ยืนยันการเปลี่ยนรหัสผ่าน</button>
       </form>
     </div>
   </div>
@@ -595,8 +578,8 @@
   </div>
 
   <script>
-    const DB_STORAGE_KEY = 'skp_gallery_db_v1';
-    const SESSION_STORAGE_KEY = 'skp_gallery_session_v1';
+    const DB_STORAGE_KEY = 'skp_gallery_db_v2';
+    const SESSION_STORAGE_KEY = 'skp_gallery_session_v2';
     const EMOJIS = ['❤️', '👏', '🔥', '😍', '🌸'];
     let viewingProfileId = null;
     let activeRegisterRole = 'student';
@@ -609,7 +592,6 @@
             id: '99999',
             name: 'นินนาท บำรุงสกุลสวัสดิ์',
             role: 'admin',
-            password: 'admin1234',
             avatar: '',
             pinned: 'ผู้ดูแลระบบหลัก สกป. Gallery 🩷💙',
             followers: [],
@@ -619,7 +601,6 @@
             id: 'T001',
             name: 'นาง สมศรี รักเรียน',
             role: 'teacher',
-            password: 'teacher123',
             avatar: '',
             pinned: 'ยินดีต้อนรับนักเรียน สกป. ทุกคน',
             followers: [],
@@ -644,14 +625,20 @@
       };
     }
 
+    function sanitizeUsers(users) {
+      if (!Array.isArray(users) || !users.length) return createDefaultDB().users;
+      return users.map(({ password, ...rest }) => rest);
+    }
+
     function loadDB() {
       try {
+        localStorage.removeItem('skp_gallery_db_v1');
         const raw = localStorage.getItem(DB_STORAGE_KEY);
-        if (!raw) return createDefaultDB();
-        const parsed = JSON.parse(raw);
         const fallback = createDefaultDB();
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
         return {
-          users: Array.isArray(parsed.users) && parsed.users.length ? parsed.users : fallback.users,
+          users: sanitizeUsers(parsed.users),
           posts: Array.isArray(parsed.posts) ? parsed.posts : fallback.posts,
           updates: Array.isArray(parsed.updates) ? parsed.updates : [],
           chats: Array.isArray(parsed.chats) ? parsed.chats : [],
@@ -666,7 +653,14 @@
 
     function saveDB() {
       try {
-        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+        const cleanSnapshot = {
+          users: sanitizeUsers(db.users),
+          posts: db.posts,
+          updates: db.updates,
+          chats: db.chats,
+          notifications: db.notifications
+        };
+        localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(cleanSnapshot));
       } catch (err) {
         window.showToast('ไม่สามารถบันทึกข้อมูลลงเบราว์เซอร์ได้ (พื้นที่เต็ม)', 'error');
       }
@@ -687,10 +681,6 @@
       if (!found) {
         window.currentUser = null;
         return null;
-      }
-      if (isAdminUser(found) && found.role !== 'admin') {
-        found.role = 'admin';
-        saveDB();
       }
       window.currentUser = found;
       return found;
@@ -728,11 +718,12 @@
     }
 
     function avatarHTML(user, sizeClass = 'w-10 h-10 text-sm') {
-      if (user && user.avatar) {
-        return `<img src="${user.avatar}" alt="${user.name}" class="${sizeClass} rounded-full object-cover border border-pink-200 shrink-0" />`;
+      const safeName = window.escapeHTML(user && user.name ? user.name : 'ผู้ใช้');
+      if (user && user.avatar && typeof user.avatar === 'string' && user.avatar.startsWith('data:image/')) {
+        return `<img src="${user.avatar}" alt="${safeName}" class="${sizeClass} rounded-full object-cover border border-pink-200 shrink-0" />`;
       }
       const initial = (user && user.name ? user.name.trim().charAt(0) : 'U').toUpperCase();
-      return `<span class="inline-flex items-center justify-center ${sizeClass} rounded-full skp-gradient text-white font-bold shrink-0">${initial}</span>`;
+      return `<span class="inline-flex items-center justify-center ${sizeClass} rounded-full skp-gradient text-white font-bold shrink-0">${window.escapeHTML(initial)}</span>`;
     }
 
     function getEmojiUserIds(post, emoji) {
@@ -748,18 +739,12 @@
 
     function switchRegisterTab(role) {
       activeRegisterRole = role === 'teacher' ? 'teacher' : 'student';
-      const studentFields = document.getElementById('reg-student-fields');
-      const teacherFields = document.getElementById('reg-teacher-fields');
-      const studentTab = document.getElementById('reg-tab-student');
-      const teacherTab = document.getElementById('reg-tab-teacher');
-
-      studentFields.classList.toggle('hidden', activeRegisterRole !== 'student');
-      teacherFields.classList.toggle('hidden', activeRegisterRole !== 'teacher');
-
-      studentTab.className = activeRegisterRole === 'student'
+      document.getElementById('reg-student-fields').classList.toggle('hidden', activeRegisterRole !== 'student');
+      document.getElementById('reg-teacher-fields').classList.toggle('hidden', activeRegisterRole !== 'teacher');
+      document.getElementById('reg-tab-student').className = activeRegisterRole === 'student'
         ? 'py-2 rounded-xl bg-white text-pink-700 shadow-xs'
         : 'py-2 rounded-xl text-slate-600';
-      teacherTab.className = activeRegisterRole === 'teacher'
+      document.getElementById('reg-tab-teacher').className = activeRegisterRole === 'teacher'
         ? 'py-2 rounded-xl bg-white text-emerald-700 shadow-xs'
         : 'py-2 rounded-xl text-slate-600';
     }
@@ -780,32 +765,18 @@
         const grade = document.getElementById('reg-grade').value;
         const room = document.getElementById('reg-room').value;
         const number = document.getElementById('reg-number').value;
-
         if (!/^\d{5}$/.test(id)) {
           window.showToast('กรุณากรอกรหัสประจำตัวนักเรียน 5 หลัก', 'warn');
           return;
         }
-        if (db.users.some((u) => String(u.id).toUpperCase() === id.toUpperCase())) {
-          window.showToast('รหัสประจำตัวนักเรียนหรือคุณครูซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
+        if (db.users.some((u) => String(u.id).toUpperCase() === id)) {
+          window.showToast('รหัสประจำตัวซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
           return;
         }
-        newUser = {
-          id,
-          name,
-          role: 'student',
-          grade,
-          room,
-          number,
-          password: pw,
-          avatar: '',
-          pinned: `นักเรียน ม.${grade}/${room} เลขที่ ${number}`,
-          followers: [],
-          following: []
-        };
+        newUser = { id, name, role: 'student', grade, room, number, avatar: '', pinned: `นักเรียน ม.${grade}/${room} เลขที่ ${number}`, followers: [], following: [] };
       } else {
         const id = document.getElementById('reg-teacher-id').value.trim().toUpperCase();
         const name = document.getElementById('reg-teacher-name').value.trim();
-
         if (!/^T\d{3}$/.test(id)) {
           window.showToast('รหัสคุณครูต้องเป็นตัว T ใหญ่ตามด้วยตัวเลข 3 ตัว เช่น T000', 'warn');
           return;
@@ -815,19 +786,10 @@
           return;
         }
         if (db.users.some((u) => String(u.id).toUpperCase() === id)) {
-          window.showToast('รหัสประจำตัวนักเรียนหรือคุณครูซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
+          window.showToast('รหัสประจำตัวซ้ำกับคนอื่น ให้ติดต่อ Admin', 'error');
           return;
         }
-        newUser = {
-          id,
-          name,
-          role: 'teacher',
-          password: pw,
-          avatar: '',
-          pinned: 'คุณครูประจำโรงเรียน สกป.',
-          followers: [],
-          following: []
-        };
+        newUser = { id, name, role: 'teacher', avatar: '', pinned: 'คุณครูประจำโรงเรียน สกป.', followers: [], following: [] };
       }
 
       db.users.push(newUser);
@@ -837,7 +799,7 @@
       event.target.reset();
       renderAll();
       openProfile(newUser.id);
-      window.showToast(`สร้างบัญชี ${newUser.name} สำเร็จแล้ว`, 'success');
+      window.showToast('บันทึกข้อมูลโปรไฟล์แล้ว กรุณายืนยันบัญชีใน Supabase Auth เพื่อเข้าสู่ระบบจริง', 'info');
     }
 
     async function submitLogin(event) {
@@ -845,37 +807,48 @@
       const rawId = document.getElementById('login-id').value.trim();
       const password = document.getElementById('login-password').value;
 
-      if (window.sbAuth) {
-        const email = rawId.includes('@') ? rawId : `${rawId.toLowerCase()}@skp.local`;
-        try {
-          const authUser = await window.sbAuth.login(email, password);
-          const profile = await window.sbAuth.getProfile();
-          const mappedId = profile?.role === 'admin' ? '99999' : (authUser?.id || rawId);
-          localStorage.setItem(SESSION_STORAGE_KEY, mappedId);
-          window.closeModal('login-modal');
-          event.target.reset();
-          await renderAll();
-          window.showToast(`ยินดีต้อนรับ ${profile?.display_name || authUser?.email || rawId}`, 'success');
-          return;
-        } catch (err) {
-          window.showToast(err?.message || 'เข้าสู่ระบบไม่สำเร็จ', 'error');
-          return;
-        }
-      }
-
-      const loginId = rawId.toUpperCase();
-      const found = db.users.find(
-        (u) => String(u.id).toUpperCase() === loginId && u.password === password
-      );
-      if (!found) {
-        window.showToast('รหัสประจำตัวหรือรหัสผ่านไม่ถูกต้อง ต้องตรง 100%', 'error');
+      if (!window.sbAuth) {
+        window.showToast('ไม่พบระบบยืนยันตัวตน Supabase Auth', 'error');
         return;
       }
-      localStorage.setItem(SESSION_STORAGE_KEY, found.id);
-      window.closeModal('login-modal');
-      event.target.reset();
-      await renderAll();
-      window.showToast(`ยินดีต้อนรับ ${found.name}`, 'success');
+
+      const email = rawId.includes('@') ? rawId : `${rawId.toLowerCase()}@skp.local`;
+      try {
+        const authUser = await window.sbAuth.login(email, password);
+        const profile = await window.sbAuth.getProfile();
+        const mappedId = profile?.role === 'admin' ? '99999' : (authUser?.id || rawId);
+        if (!db.users.some((u) => String(u.id) === String(mappedId))) {
+          db.users.push({
+            id: mappedId,
+            name: profile?.display_name || authUser?.email || rawId,
+            role: profile?.role || 'student',
+            avatar: '',
+            pinned: '',
+            followers: [],
+            following: []
+          });
+          saveDB();
+        }
+        localStorage.setItem(SESSION_STORAGE_KEY, mappedId);
+        window.closeModal('login-modal');
+        event.target.reset();
+        await renderAll();
+        window.showToast(`ยินดีต้อนรับ ${profile?.display_name || authUser?.email || rawId}`, 'success');
+      } catch (err) {
+        window.showToast(err?.message || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'error');
+      }
+    }
+
+    async function requestPasswordResetEmail() {
+      const rawId = (document.getElementById('login-id')?.value || '').trim();
+      const email = rawId.includes('@') ? rawId : prompt('กรอกอีเมลที่ใช้สมัครบัญชีเพื่อรับลิงก์รีเซ็ตรหัสผ่าน:');
+      if (!email || !window.sbAuth) return;
+      try {
+        await window.sbAuth.resetPassword(email.trim());
+        window.showToast('ส่งลิงก์รีเซ็ตรหัสผ่านไปยังอีเมลแล้ว', 'success');
+      } catch (err) {
+        window.showToast(err?.message || 'ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้', 'error');
+      }
     }
 
     async function logoutUser() {
@@ -883,7 +856,7 @@
         try {
           await window.sbAuth.logout();
         } catch (err) {
-          // ignore logout errors on local fallback
+          // ignore
         }
       }
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -951,14 +924,10 @@
       const user = getCurrentUser();
       if (!user) return;
       const targetId = viewingProfileId || user.id;
-      if (String(targetId) !== String(user.id)) {
-        window.showToast('แก้ไขข้อมูลโปรไฟล์ได้เฉพาะเจ้าของบัญชีเท่านั้น', 'error');
-        return;
-      }
+      if (String(targetId) !== String(user.id)) return;
       document.getElementById('edit-profile-name').value = user.name || '';
       document.getElementById('edit-profile-pinned').value = user.pinned || '';
       document.getElementById('edit-avatar-file').value = '';
-
       const classFields = document.getElementById('edit-student-class-fields');
       const showClassFields = user.role !== 'teacher';
       if (classFields) classFields.classList.toggle('hidden', !showClassFields);
@@ -972,90 +941,36 @@
     function submitEditProfile(event) {
       event.preventDefault();
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนแก้ไขโปรไฟล์', 'warn');
-        return;
-      }
-      const targetId = viewingProfileId || user.id;
-      if (String(targetId) !== String(user.id)) {
-        window.showToast('แก้ไขข้อมูลโปรไฟล์ได้เฉพาะเจ้าของบัญชีเท่านั้น', 'error');
-        return;
-      }
+      if (!user) return;
       const me = db.users.find((u) => u.id === user.id);
       if (!me) return;
 
       const nextName = document.getElementById('edit-profile-name').value.trim();
       const nextPinned = document.getElementById('edit-profile-pinned').value.trim();
-      const nextGrade = document.getElementById('edit-profile-grade') ? document.getElementById('edit-profile-grade').value : me.grade;
-      const nextRoom = document.getElementById('edit-profile-room') ? document.getElementById('edit-profile-room').value : me.room;
-      const nextNumber = document.getElementById('edit-profile-number') ? document.getElementById('edit-profile-number').value : me.number;
       const avatarFile = document.getElementById('edit-avatar-file').files && document.getElementById('edit-avatar-file').files[0];
 
       const applyProfileUpdate = (avatarDataUrl) => {
         if (nextName) me.name = nextName;
         me.pinned = nextPinned;
         if (me.role !== 'teacher') {
-          me.grade = nextGrade;
-          me.room = nextRoom;
-          me.number = nextNumber;
+          me.grade = document.getElementById('edit-profile-grade').value;
+          me.room = document.getElementById('edit-profile-room').value;
+          me.number = document.getElementById('edit-profile-number').value;
         }
-        if (typeof avatarDataUrl === 'string') {
-          me.avatar = avatarDataUrl;
-        }
+        if (typeof avatarDataUrl === 'string') me.avatar = avatarDataUrl;
         saveDB();
         window.closeModal('edit-profile-modal');
         renderAll();
         window.showToast('บันทึกโปรไฟล์เรียบร้อยแล้ว', 'success');
       };
 
-      if (avatarFile) {
-        if (!avatarFile.type || !avatarFile.type.startsWith('image/')) {
-          window.showToast('กรุณาเลือกไฟล์รูปภาพสำหรับโปรไฟล์', 'warn');
-          return;
-        }
+      if (avatarFile && avatarFile.type.startsWith('image/')) {
         const reader = new FileReader();
-        reader.onload = (e) => applyProfileUpdate(e.target && e.target.result ? e.target.result : me.avatar);
+        reader.onload = (e) => applyProfileUpdate(e.target?.result || me.avatar);
         reader.readAsDataURL(avatarFile);
       } else {
         applyProfileUpdate(undefined);
       }
-    }
-
-    function openChangePasswordModal() {
-      const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนเปลี่ยนรหัสผ่าน', 'warn');
-        return;
-      }
-      const form = document.querySelector('#change-password-modal form');
-      if (form) form.reset();
-      window.openModal('change-password-modal');
-    }
-
-    function submitUserChangePassword(event) {
-      event.preventDefault();
-      const user = getCurrentUser();
-      if (!user) return;
-      const me = db.users.find((u) => u.id === user.id);
-      if (!me) return;
-
-      const currentPw = document.getElementById('user-cp-current').value;
-      const nextPw = document.getElementById('user-cp-new').value;
-      const confirmPw = document.getElementById('user-cp-confirm').value;
-
-      if (currentPw !== me.password) {
-        window.showToast('รหัสผ่านปัจจุบันไม่ถูกต้อง ต้องตรง 100% (หากลืมกรุณาติดต่อ Admin)', 'error');
-        return;
-      }
-      if (nextPw !== confirmPw) {
-        window.showToast('ยืนยันรหัสผ่านใหม่ไม่ตรงกัน', 'error');
-        return;
-      }
-      me.password = nextPw;
-      saveDB();
-      window.closeModal('change-password-modal');
-      event.target.reset();
-      window.showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', 'success');
     }
 
     function submitUpdateSuggestion(event) {
@@ -1084,10 +999,10 @@
         ? db.updates.map((u) => `
             <div class="p-4 rounded-2xl bg-pink-50/60 border border-pink-100 space-y-1">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-pink-800">${u.authorName}</span>
-                <span class="text-slate-400">${u.createdAt || ''}</span>
+                <span class="font-bold text-pink-800">${window.escapeHTML(u.authorName)}</span>
+                <span class="text-slate-400">${window.escapeHTML(u.createdAt || '')}</span>
               </div>
-              <p class="text-sm text-slate-800 whitespace-pre-line">${u.text}</p>
+              <p class="text-sm text-slate-800 whitespace-pre-line">${window.escapeHTML(u.text)}</p>
             </div>
           `).join('')
         : '<p class="text-sm text-slate-400 text-center py-6">ยังไม่มีข้อเสนอแนะอัพเดต สามารถกดปุ่มด้านบนเพื่อส่งไอเดียได้</p>';
@@ -1095,14 +1010,9 @@
 
     function toggleLike(postId) {
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนกดถูกใจ', 'warn');
-        window.openModal('login-modal');
-        return;
-      }
+      if (!user) return window.openModal('login-modal');
       const post = db.posts.find((p) => p.id === postId);
       if (!post) return;
-      post.likes = Array.isArray(post.likes) ? post.likes : [];
       const idx = post.likes.indexOf(user.id);
       if (idx >= 0) post.likes.splice(idx, 1);
       else post.likes.push(user.id);
@@ -1112,19 +1022,15 @@
 
     function addEmoji(postId, emoji) {
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนกดอีโมจิ', 'warn');
-        window.openModal('login-modal');
-        return;
-      }
+      if (!user) return window.openModal('login-modal');
       const post = db.posts.find((p) => p.id === postId);
       if (!post) return;
-      post.emojis = post.emojis && typeof post.emojis === 'object' ? post.emojis : {};
-      const currentList = Array.isArray(post.emojis[emoji]) ? post.emojis[emoji] : [];
-      const idx = currentList.indexOf(user.id);
-      if (idx >= 0) currentList.splice(idx, 1);
-      else currentList.push(user.id);
-      post.emojis[emoji] = currentList;
+      post.emojis = post.emojis || {};
+      const list = Array.isArray(post.emojis[emoji]) ? post.emojis[emoji] : [];
+      const idx = list.indexOf(user.id);
+      if (idx >= 0) list.splice(idx, 1);
+      else list.push(user.id);
+      post.emojis[emoji] = list;
       saveDB();
       renderAll();
     }
@@ -1132,24 +1038,13 @@
     function submitComment(event, postId, scope = 'feed') {
       event.preventDefault();
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนแสดงความคิดเห็น', 'warn');
-        window.openModal('login-modal');
-        return;
-      }
-      const input = document.getElementById(`comment-input-${scope}-${postId}`) || document.getElementById(`comment-input-${postId}`);
-      if (!input) return;
-      const text = input.value.trim();
+      if (!user) return window.openModal('login-modal');
+      const input = document.getElementById(`comment-input-${scope}-${postId}`);
+      const text = input ? input.value.trim() : '';
       if (!text) return;
       const post = db.posts.find((p) => p.id === postId);
       if (!post) return;
-      post.comments = Array.isArray(post.comments) ? post.comments : [];
-      post.comments.push({
-        id: 'c_' + Date.now(),
-        authorId: user.id,
-        text,
-        createdAt: new Date().toLocaleString('th-TH')
-      });
+      post.comments.push({ id: 'c_' + Date.now(), authorId: user.id, text, createdAt: new Date().toLocaleString('th-TH') });
       saveDB();
       input.value = '';
       renderAll();
@@ -1157,66 +1052,34 @@
 
     function toggleFollow(targetUserId) {
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนกดติดตาม', 'warn');
-        window.openModal('login-modal');
-        return;
-      }
+      if (!user) return window.openModal('login-modal');
       const me = db.users.find((u) => u.id === user.id);
       const target = db.users.find((u) => u.id === targetUserId);
       if (!me || !target || me.id === target.id) return;
-      me.following = Array.isArray(me.following) ? me.following : [];
-      me.notifyFollowing = Array.isArray(me.notifyFollowing) ? me.notifyFollowing : [];
-      target.followers = Array.isArray(target.followers) ? target.followers : [];
+      me.following = me.following || [];
+      target.followers = target.followers || [];
       const idx = me.following.indexOf(target.id);
       if (idx >= 0) {
         me.following.splice(idx, 1);
-        me.notifyFollowing = me.notifyFollowing.filter((id) => id !== target.id);
         target.followers = target.followers.filter((id) => id !== me.id);
-        window.showToast(`เลิกติดตาม ${target.name} แล้ว`, 'info');
       } else {
         me.following.push(target.id);
-        if (!target.followers.includes(me.id)) target.followers.push(me.id);
-        db.notifications.unshift({
-          id: 'n_' + Date.now(),
-          toUserId: target.id,
-          text: `${me.name} เริ่มติดตามคุณ`
-        });
-        window.showToast(`ติดตาม ${target.name} แล้ว`, 'success');
+        target.followers.push(me.id);
+        db.notifications.unshift({ id: 'n_' + Date.now(), toUserId: target.id, text: `${me.name} เริ่มติดตามคุณ` });
       }
       saveDB();
       renderAll();
-      const followModal = document.getElementById('follow-list-modal');
-      if (followModal && !followModal.classList.contains('hidden') && window.currentFollowListTab) {
-        renderFollowListModal(window.currentFollowListTab);
-      }
     }
 
     function toggleFollowNotify(targetUserId) {
       const user = getCurrentUser();
-      if (!user) {
-        window.showToast('กรุณาเข้าสู่ระบบก่อนตั้งค่าการแจ้งเตือน', 'warn');
-        window.openModal('login-modal');
-        return;
-      }
+      if (!user) return window.openModal('login-modal');
       const me = db.users.find((u) => u.id === user.id);
-      const target = db.users.find((u) => u.id === targetUserId);
-      if (!me || !target) return;
-      me.following = Array.isArray(me.following) ? me.following : [];
-      if (!me.following.includes(target.id)) {
-        me.following.push(target.id);
-        target.followers = Array.isArray(target.followers) ? target.followers : [];
-        if (!target.followers.includes(me.id)) target.followers.push(me.id);
-      }
-      me.notifyFollowing = Array.isArray(me.notifyFollowing) ? me.notifyFollowing : [];
-      const idx = me.notifyFollowing.indexOf(target.id);
-      if (idx >= 0) {
-        me.notifyFollowing.splice(idx, 1);
-        window.showToast(`ปิดการแจ้งเตือนของ ${target.name} แล้ว`, 'info');
-      } else {
-        me.notifyFollowing.push(target.id);
-        window.showToast(`เปิดการแจ้งเตือนของ ${target.name} แล้ว`, 'success');
-      }
+      if (!me) return;
+      me.notifyFollowing = me.notifyFollowing || [];
+      const idx = me.notifyFollowing.indexOf(targetUserId);
+      if (idx >= 0) me.notifyFollowing.splice(idx, 1);
+      else me.notifyFollowing.push(targetUserId);
       saveDB();
       renderAll();
     }
@@ -1228,48 +1091,23 @@
     }
 
     function renderFollowListModal(tab = 'followers') {
-      const profileId = viewingProfileId || (getCurrentUser() && getCurrentUser().id) || (db.users[0] && db.users[0].id);
+      const profileId = viewingProfileId || (getCurrentUser() && getCurrentUser().id) || db.users[0]?.id;
       const target = db.users.find((u) => u.id === profileId) || db.users[0];
-      const current = getCurrentUser();
-      const titleEl = document.getElementById('follow-list-title');
-      const subEl = document.getElementById('follow-list-subtitle');
       const bodyEl = document.getElementById('follow-list-body');
       if (!target || !bodyEl) return;
-
-      const isFollowers = tab === 'followers';
-      const ids = isFollowers ? (target.followers || []) : (target.following || []);
-      if (titleEl) titleEl.textContent = isFollowers ? 'ผู้ติดตาม' : 'กำลังติดตาม';
-      if (subEl) subEl.textContent = `บัญชีของ ${target.name} (${ids.length} บัญชี)`;
-
-      const myFollowing = current && Array.isArray(current.following) ? current.following : [];
+      const ids = tab === 'followers' ? (target.followers || []) : (target.following || []);
+      document.getElementById('follow-list-title').textContent = tab === 'followers' ? 'ผู้ติดตาม' : 'กำลังติดตาม';
+      document.getElementById('follow-list-subtitle').textContent = `${target.name} (${ids.length} บัญชี)`;
       bodyEl.innerHTML = ids.length
         ? ids.map((uid) => {
-            const u = db.users.find((item) => item.id === uid) || { id: uid, name: uid, role: 'student' };
-            const isMe = Boolean(current && current.id === u.id);
-            const amFollowing = myFollowing.includes(u.id);
-            return `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-200">
-                <button type="button" onclick="closeModal('follow-list-modal'); openProfile('${u.id}');" class="flex items-center gap-2.5 text-left min-w-0">
-                  ${avatarHTML(u, 'w-9 h-9 text-xs')}
-                  <div class="min-w-0">
-                    <div class="font-bold text-slate-800 truncate">${u.name}${badgeHTML(u)}</div>
-                    <div class="text-[11px] text-slate-500">รหัส ${u.id}</div>
-                  </div>
-                </button>
-                ${(!current || isMe) ? '' : `
-                  <button type="button" onclick="toggleFollow('${u.id}')" class="px-3 py-1 rounded-xl text-[11px] font-semibold shrink-0 ${amFollowing ? 'bg-slate-200 text-slate-700' : 'bg-pink-600 text-white hover:bg-pink-700'}">
-                    ${amFollowing ? 'เลิกติดตาม' : '+ ติดตาม'}
-                  </button>
-                `}
-              </div>
-            `;
+            const u = db.users.find((x) => x.id === uid) || { id: uid, name: uid };
+            return `<div class="p-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-semibold">${window.escapeHTML(u.name)}</div>`;
           }).join('')
-        : `<p class="text-slate-400 text-center py-6">${isFollowers ? 'ยังไม่มีผู้ติดตามบัญชีนี้' : 'บัญชีนี้ยังไม่ได้ติดตามใคร'}</p>`;
+        : '<p class="text-slate-400 text-center py-6">ยังไม่มีรายการ</p>';
     }
 
     function openProfile(userId) {
-      const user = getCurrentUser();
-      viewingProfileId = userId || (user && user.id) || (db.users[0] && db.users[0].id);
+      viewingProfileId = userId || (getCurrentUser() && getCurrentUser().id) || db.users[0]?.id;
       renderProfile(viewingProfileId);
       window.switchView('profile');
     }
@@ -1283,11 +1121,9 @@
     }
 
     function confirmDeletePost(postId) {
-      const post = db.posts.find((p) => p.id === postId);
-      if (!post) return;
-      const confirmBtn = document.getElementById('confirm-delete-post-btn');
-      if (confirmBtn) {
-        confirmBtn.onclick = () => {
+      const btn = document.getElementById('confirm-delete-post-btn');
+      if (btn) {
+        btn.onclick = () => {
           db.posts = db.posts.filter((p) => p.id !== postId);
           saveDB();
           window.closeModal('delete-confirm-modal');
@@ -1317,83 +1153,19 @@
 
     window.renderAdminChat = function renderAdminChat() {
       const box = document.getElementById('admin-chat-messages');
-      const targetBar = document.getElementById('admin-chat-target-bar');
-      const targetLabel = document.getElementById('admin-chat-target-label');
-      const input = document.getElementById('admin-chat-input');
       if (!box) return;
-
       const user = getCurrentUser();
       const admin = isAdminUser(user);
-
-      db.chats.forEach((m) => {
-        if (!m.threadKey) {
-          m.threadKey = 'legacy_public';
-          m.threadName = m.senderName || 'ผู้เยี่ยมชมทั่วไป';
-        }
-      });
-
-      if (admin) {
-        const threads = new Map();
-        db.chats.forEach((m) => {
-          const key = m.threadKey || 'legacy_public';
-          if (!threads.has(key)) {
-            threads.set(key, { key, name: m.threadName || m.senderName || key, lastText: m.text, count: 0 });
-          }
-          const t = threads.get(key);
-          if (!m.fromAdmin) t.name = m.senderName || t.name;
-          t.lastText = m.text;
-          t.count += 1;
-        });
-
-        const activeKey = adminChatTargetKey || (threads.size ? Array.from(threads.keys())[0] : null);
-        if (targetBar && targetLabel) {
-          if (threads.size) {
-            targetBar.classList.remove('hidden');
-            const currentThread = threads.get(activeKey);
-            targetLabel.innerHTML = `
-              <span>กำลังคุยส่วนตัวกับ: </span>
-              <select onchange="setAdminChatTarget(this.value)" class="ml-1 px-2 py-0.5 rounded-lg border border-sky-300 bg-white text-sky-900 text-xs">
-                ${Array.from(threads.values()).map((t) => `<option value="${t.key}" ${t.key === activeKey ? 'selected' : ''}>${t.name} (${t.count})</option>`).join('')}
-              </select>
-            `;
-          } else {
-            targetBar.classList.add('hidden');
-          }
-        }
-        if (input) {
-          const currentThread = threads.get(activeKey);
-          input.placeholder = currentThread ? `ตอบกลับส่วนตัวถึง ${currentThread.name}...` : 'ยังไม่มีข้อความจากผู้ใช้';
-        }
-
-        const threadMsgs = activeKey ? db.chats.filter((m) => m.threadKey === activeKey) : [];
-        box.innerHTML = threadMsgs.length
-          ? threadMsgs.map((m) => `
-              <div class="p-2.5 rounded-xl ${m.fromAdmin ? 'bg-sky-100 text-sky-900 ml-6' : 'bg-white border border-pink-100 mr-6'}">
-                <div class="flex items-center justify-between text-[11px] mb-0.5">
-                  <span class="font-semibold">${m.senderName}</span>
-                  <span class="text-slate-400">${m.createdAt || ''}</span>
-                </div>
-                <div>${m.text}</div>
-              </div>
-            `).join('')
-          : '<p class="text-slate-400 text-center py-6">ยังไม่มีข้อความติดต่อส่วนตัว</p>';
-      } else {
-        const myKey = getChatThreadKey(user);
-        if (targetBar) targetBar.classList.add('hidden');
-        if (input) input.placeholder = 'พิมพ์ข้อความส่วนตัวถึง Admin...';
-        const myMsgs = db.chats.filter((m) => m.threadKey === myKey);
-        box.innerHTML = myMsgs.length
-          ? myMsgs.map((m) => `
-              <div class="p-2.5 rounded-xl ${m.fromAdmin ? 'bg-sky-100 text-sky-900 mr-6' : 'bg-white border border-pink-100 ml-6'}">
-                <div class="flex items-center justify-between text-[11px] mb-0.5">
-                  <span class="font-semibold">${m.senderName}</span>
-                  <span class="text-slate-400">${m.createdAt || ''}</span>
-                </div>
-                <div>${m.text}</div>
-              </div>
-            `).join('')
-          : '<p class="text-slate-400 text-center py-6">ส่งข้อความส่วนตัวหา Admin ได้ที่นี่ Admin จะตอบกลับในห้องนี้</p>';
-      }
+      const key = admin ? (adminChatTargetKey || db.chats[0]?.threadKey || null) : getChatThreadKey(user);
+      const msgs = key ? db.chats.filter((m) => m.threadKey === key) : [];
+      box.innerHTML = msgs.length
+        ? msgs.map((m) => `
+            <div class="p-2.5 rounded-xl ${m.fromAdmin ? 'bg-sky-100 text-sky-900' : 'bg-white border border-pink-100'}">
+              <div class="text-[11px] font-semibold mb-0.5">${window.escapeHTML(m.senderName)} • ${window.escapeHTML(m.createdAt || '')}</div>
+              <div>${window.escapeHTML(m.text)}</div>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400 text-center py-6">ยังไม่มีข้อความติดต่อ</p>';
       box.scrollTop = box.scrollHeight;
     };
 
@@ -1404,25 +1176,11 @@
       if (!text) return;
       const user = getCurrentUser();
       const admin = isAdminUser(user);
-
-      let threadKey = getChatThreadKey(user);
-      let threadName = user ? user.name : 'ผู้เยี่ยมชมทั่วไป';
-
-      if (admin) {
-        const threads = Array.from(new Set(db.chats.map((m) => m.threadKey).filter(Boolean)));
-        threadKey = adminChatTargetKey || threads[0];
-        if (!threadKey) {
-          window.showToast('ยังไม่มีกล่องข้อความส่วนตัวจากผู้ใช้ให้ตอบกลับ', 'warn');
-          return;
-        }
-        const firstUserMsg = db.chats.find((m) => m.threadKey === threadKey && !m.fromAdmin);
-        threadName = firstUserMsg ? firstUserMsg.senderName : threadKey;
-      }
-
+      const threadKey = admin ? (adminChatTargetKey || db.chats[0]?.threadKey || getChatThreadKey(user)) : getChatThreadKey(user);
       db.chats.push({
         id: 'm_' + Date.now(),
         threadKey,
-        threadName,
+        threadName: user ? user.name : 'ผู้เยี่ยมชมทั่วไป',
         senderName: user ? user.name : 'ผู้เยี่ยมชมทั่วไป',
         fromAdmin: admin,
         text,
@@ -1440,49 +1198,60 @@
       if (!list || !user) return;
       const items = db.notifications.filter((n) => n.toUserId === user.id);
       list.innerHTML = items.length
-        ? items.map((n) => `<div class="p-3 rounded-xl bg-pink-50 border border-pink-100">${n.text}</div>`).join('')
+        ? items.map((n) => `<div class="p-3 rounded-xl bg-pink-50 border border-pink-100">${window.escapeHTML(n.text)}</div>`).join('')
         : '<p class="text-slate-400 text-center py-4">ยังไม่มีการแจ้งเตือน</p>';
     };
 
     async function renderAdminPanel() {
-      const adminPanel = document.getElementById('admin-panel');
-      const adminLogoNavBtn = document.getElementById('admin-logo-nav-btn');
       const profile = window.sbAuth ? await window.sbAuth.getProfile() : null;
-      const isAdmin = profile?.role === 'admin' || isAdminUser(getCurrentUser());
+      const user = getCurrentUser();
+      const isAdmin = profile?.role === 'admin' || isAdminUser(user);
 
-      if (adminPanel) adminPanel.classList.toggle('hidden', !isAdmin);
-      if (adminLogoNavBtn) adminLogoNavBtn.classList.toggle('hidden', !isAdmin);
+      document.getElementById('admin-panel')?.classList.toggle('hidden', !isAdmin);
+      document.getElementById('admin-logo-nav-btn')?.classList.toggle('hidden', !isAdmin);
       if (!isAdmin) return;
 
-      const inboxList = document.getElementById('admin-inbox-list');
-      if (!inboxList) return;
-      const threadMap = new Map();
-      db.chats.forEach((m) => {
-        const key = m.threadKey || 'legacy_public';
-        if (!threadMap.has(key)) {
-          threadMap.set(key, { key, name: m.threadName || m.senderName || key, lastText: m.text, time: m.createdAt || '' });
-        }
-        const cur = threadMap.get(key);
-        if (!m.fromAdmin) cur.name = m.senderName || cur.name;
-        cur.lastText = m.text;
-        cur.time = m.createdAt || cur.time;
-      });
-      const threadList = Array.from(threadMap.values()).reverse();
-      inboxList.innerHTML = threadList.length
-        ? threadList.slice(0, 8).map((t) => `
-            <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-semibold text-slate-800 truncate">${t.name}</div>
-                <div class="text-slate-600 truncate">${t.lastText}</div>
-              </div>
-              <button type="button" onclick="setAdminChatTarget('${t.key}'); openModal('admin-chat-modal');" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold shrink-0">ตอบกลับ</button>
+      const usersList = document.getElementById('admin-users-list');
+      if (usersList) {
+        usersList.innerHTML = db.users.map((u) => `
+          <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+            <div>
+              <div class="font-semibold text-slate-800">${window.escapeHTML(u.name)}${badgeHTML(u)}</div>
+              <div class="text-[11px] text-slate-500">รหัส: ${window.escapeHTML(u.id)} • บทบาท: ${window.escapeHTML(u.role)}</div>
             </div>
-          `).join('')
-        : '<p class="text-slate-400">ยังไม่มีข้อความติดต่อ</p>';
+          </div>
+        `).join('');
+      }
+
+      const inboxList = document.getElementById('admin-inbox-list');
+      if (inboxList) {
+        const threads = Array.from(new Set(db.chats.map((m) => m.threadKey).filter(Boolean)));
+        inboxList.innerHTML = threads.length
+          ? threads.map((tk) => {
+              const last = [...db.chats].reverse().find((m) => m.threadKey === tk);
+              return `
+                <div class="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-semibold text-slate-800 truncate">${window.escapeHTML(last?.threadName || tk)}</div>
+                    <div class="text-slate-600 truncate">${window.escapeHTML(last?.text || '')}</div>
+                  </div>
+                  <button type="button" onclick="setAdminChatTarget('${window.escapeHTML(tk)}'); openModal('admin-chat-modal');" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 font-semibold shrink-0">ตอบกลับ</button>
+                </div>
+              `;
+            }).join('')
+          : '<p class="text-slate-400">ยังไม่มีข้อความติดต่อ</p>';
+      }
     }
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const safeData = {
+        users: sanitizeUsers(db.users),
+        posts: db.posts,
+        updates: db.updates,
+        chats: db.chats,
+        notifications: db.notifications
+      };
+      const blob = new Blob([JSON.stringify(safeData, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1505,32 +1274,22 @@
         const isFollowing = Boolean(user && (user.following || []).includes(author.id));
         const isNotifyOn = Boolean(user && (user.notifyFollowing || []).includes(author.id));
 
-        const reactorMap = new Map();
-        EMOJIS.forEach((em) => {
-          getEmojiUserIds(post, em).forEach((uid) => {
-            const entry = reactorMap.get(uid) || { uid, emojis: [] };
-            entry.emojis.push(em);
-            reactorMap.set(uid, entry);
-          });
-        });
-        const reactorsArr = Array.from(reactorMap.values());
-
         return `
           <article class="w-full bg-white rounded-3xl border border-pink-100 shadow-sm overflow-hidden">
             <div class="p-4 flex items-center justify-between gap-3">
-              <button type="button" onclick="openProfile('${author.id}')" class="flex items-center gap-3 text-left">
+              <button type="button" onclick="openProfile('${window.escapeHTML(author.id)}')" class="flex items-center gap-3 text-left">
                 ${avatarHTML(author, 'w-11 h-11 text-sm')}
                 <div>
-                  <div class="font-bold text-sm text-slate-900">${author.name}${badgeHTML(author)}</div>
-                  <div class="text-xs text-slate-400">${post.createdAt}</div>
+                  <div class="font-bold text-sm text-slate-900">${window.escapeHTML(author.name)}${badgeHTML(author)}</div>
+                  <div class="text-xs text-slate-400">${window.escapeHTML(post.createdAt)}</div>
                 </div>
               </button>
               ${(!user || user.id !== author.id) ? `
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="toggleFollow('${author.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${isFollowing ? 'bg-slate-100 text-slate-700' : 'bg-pink-50 text-pink-700 hover:bg-pink-100'}">
+                  <button type="button" onclick="toggleFollow('${window.escapeHTML(author.id)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold ${isFollowing ? 'bg-slate-100 text-slate-700' : 'bg-pink-50 text-pink-700 hover:bg-pink-100'}">
                     ${isFollowing ? 'ติดตามแล้ว ✓' : '+ ติดตาม'}
                   </button>
-                  <button type="button" onclick="toggleFollowNotify('${author.id}')" title="${isNotifyOn ? 'ปิดการแจ้งเตือนคนโพสต์' : 'เปิดการแจ้งเตือนคนโพสต์'}" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${isNotifyOn ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}">
+                  <button type="button" onclick="toggleFollowNotify('${window.escapeHTML(author.id)}')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold ${isNotifyOn ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-slate-50 text-slate-500'}">
                     ${isNotifyOn ? '🔔' : '🔕'}
                   </button>
                 </div>
@@ -1538,61 +1297,37 @@
             </div>
 
             <div class="bg-slate-50 space-y-2">
-              ${post.images.map((img) => `<img src="${img}" alt="${post.caption}" class="w-full max-h-[540px] object-contain bg-white" />`).join('')}
+              ${post.images.map((img) => `<img src="${window.escapeHTML(img)}" alt="ผลงาน" class="w-full max-h-[540px] object-contain bg-white" />`).join('')}
             </div>
 
             <div class="p-4 space-y-3">
-              <p class="text-sm text-slate-800 whitespace-pre-line">${post.caption}</p>
-
-              <div class="space-y-2">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="toggleLike('${post.id}')" class="px-3 py-1 rounded-full text-xs font-semibold ${isLiked ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600 hover:bg-rose-100'}">
-                    ♥ ${post.likes.length}
-                  </button>
-                  ${EMOJIS.map((em) => {
-                    const reactors = getEmojiUserIds(post, em);
-                    const hasReacted = Boolean(user && reactors.includes(user.id));
-                    return `
-                      <button type="button" onclick="addEmoji('${post.id}', '${em}')" class="px-2.5 py-1 rounded-full text-xs font-medium transition ${hasReacted ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 hover:bg-pink-50 text-slate-700'}">
-                        ${em} ${reactors.length}
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-                ${reactorsArr.length ? `
-                  <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                    ${reactorsArr.map(({ uid, emojis }) => {
-                      const ru = db.users.find((u) => u.id === uid) || { id: uid, name: uid, role: 'student' };
-                      return `
-                        <button type="button" onclick="openProfile('${ru.id}')" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-pink-50/90 border border-pink-100 text-[11px] text-slate-700 hover:bg-pink-100 transition">
-                          ${avatarHTML(ru, 'w-4 h-4 text-[9px]')}
-                          <span class="font-medium">${ru.name}</span>
-                          <span>${emojis.join('')}</span>
-                        </button>
-                      `;
-                    }).join('')}
-                  </div>
-                ` : ''}
-                <div class="space-y-1 max-h-28 overflow-y-auto text-xs">
-                  ${post.comments.map((c) => {
-                    const cu = db.users.find((u) => u.id === c.authorId);
-                    return `<div class="bg-slate-50 px-2.5 py-1.5 rounded-xl"><span class="font-semibold">${cu ? cu.name : c.authorId}:</span> ${c.text}</div>`;
-                  }).join('')}
-                </div>
+              <p class="text-sm text-slate-800 whitespace-pre-line">${window.escapeHTML(post.caption)}</p>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="toggleLike('${window.escapeHTML(post.id)}')" class="px-3 py-1 rounded-full text-xs font-semibold ${isLiked ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600'}">
+                  ♥ ${post.likes.length}
+                </button>
+                ${EMOJIS.map((em) => {
+                  const reactors = getEmojiUserIds(post, em);
+                  const hasReacted = Boolean(user && reactors.includes(user.id));
+                  return `<button type="button" onclick="addEmoji('${window.escapeHTML(post.id)}', '${em}')" class="px-2.5 py-1 rounded-full text-xs font-medium ${hasReacted ? 'bg-pink-600 text-white' : 'bg-slate-100 text-slate-700'}">${em} ${reactors.length}</button>`;
+                }).join('')}
               </div>
-
-              <div class="space-y-2 pt-2 border-t border-slate-100">
-                <form onsubmit="submitComment(event, '${post.id}', 'feed')" class="flex gap-1.5">
-                  <input id="comment-input-feed-${post.id}" type="text" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs" placeholder="แสดงความคิดเห็น..." />
-                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold">ส่ง</button>
-                </form>
-                ${(isOwner || canDelete) ? `
-                  <div class="flex items-center justify-end gap-2 text-xs">
-                    ${isOwner ? `<button type="button" onclick="openEditPost('${post.id}')" class="text-sky-600 hover:underline font-medium">✏️ แก้ไขข้อความ</button>` : ''}
-                    ${canDelete ? `<button type="button" onclick="confirmDeletePost('${post.id}')" class="text-rose-600 hover:underline font-medium">🗑️ ลบโพสต์</button>` : ''}
-                  </div>
-                ` : ''}
+              <div class="space-y-1 max-h-28 overflow-y-auto text-xs">
+                ${post.comments.map((c) => {
+                  const cu = db.users.find((u) => u.id === c.authorId);
+                  return `<div class="bg-slate-50 px-2.5 py-1.5 rounded-xl"><span class="font-semibold">${window.escapeHTML(cu ? cu.name : c.authorId)}:</span> ${window.escapeHTML(c.text)}</div>`;
+                }).join('')}
               </div>
+              <form onsubmit="submitComment(event, '${window.escapeHTML(post.id)}', 'feed')" class="flex gap-1.5 pt-2 border-t border-slate-100">
+                <input id="comment-input-feed-${window.escapeHTML(post.id)}" type="text" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs" placeholder="แสดงความคิดเห็น..." />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold">ส่ง</button>
+              </form>
+              ${(isOwner || canDelete) ? `
+                <div class="flex items-center justify-end gap-2 text-xs">
+                  ${isOwner ? `<button type="button" onclick="openEditPost('${window.escapeHTML(post.id)}')" class="text-sky-600 hover:underline font-medium">✏️ แก้ไขข้อความ</button>` : ''}
+                  ${canDelete ? `<button type="button" onclick="confirmDeletePost('${window.escapeHTML(post.id)}')" class="text-rose-600 hover:underline font-medium">🗑️ ลบโพสต์</button>` : ''}
+                </div>
+              ` : ''}
             </div>
           </article>
         `;
@@ -1605,12 +1340,8 @@
       const isOwner = Boolean(current && current.id === target.id);
 
       document.getElementById('profile-avatar-wrap').innerHTML = avatarHTML(target, 'w-full h-full text-2xl');
-      document.getElementById('profile-name').innerHTML = `${target.name}${badgeHTML(target)}`;
-      const hasStudentClass = Boolean(target.grade && target.room && target.number);
-      const classInfo = target.role === 'student' || hasStudentClass
-        ? `นักเรียน ห้อง ม.${target.grade || '-'}/${target.room || '-'} เลขที่ ${target.number || '-'} • รหัส ${target.id}`
-        : target.role === 'teacher' ? `คุณครู • รหัส ${target.id}` : 'ผู้ดูแลระบบหลัก (Admin)';
-      document.getElementById('profile-meta').textContent = classInfo;
+      document.getElementById('profile-name').innerHTML = `${window.escapeHTML(target.name)}${badgeHTML(target)}`;
+      document.getElementById('profile-meta').textContent = target.role === 'teacher' ? `คุณครู • รหัส ${target.id}` : `รหัส ${target.id}`;
       document.getElementById('profile-pinned-text').textContent = target.pinned || 'ยังไม่ได้ปักหมุดข้อความ';
 
       const posts = db.posts.filter((p) => p.authorId === target.id);
@@ -1620,112 +1351,24 @@
       document.getElementById('profile-owner-actions').classList.toggle('hidden', !isOwner);
 
       document.getElementById('profile-posts-grid').innerHTML = posts.length
-        ? posts.map((post) => {
-            const canDelete = Boolean(current && (isOwner || isAdminUser(current) || current.role === 'teacher'));
-            const isLiked = Boolean(current && post.likes.includes(current.id));
-            const reactorMap = new Map();
-            EMOJIS.forEach((em) => {
-              getEmojiUserIds(post, em).forEach((uid) => {
-                const entry = reactorMap.get(uid) || { uid, emojis: [] };
-                entry.emojis.push(em);
-                reactorMap.set(uid, entry);
-              });
-            });
-            const reactorsArr = Array.from(reactorMap.values());
-
-            return `
-              <article class="rounded-2xl overflow-hidden border border-pink-100 bg-white shadow-xs flex flex-col">
-                <div class="bg-slate-50">
-                  <img src="${post.images[0]}" alt="${post.caption}" class="w-full aspect-square object-cover" />
-                </div>
-                <div class="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
-                  <div class="space-y-2">
-                    <p class="text-xs sm:text-sm text-slate-800 whitespace-pre-line">${post.caption}</p>
-                    <div class="flex flex-wrap items-center gap-1">
-                      <button type="button" onclick="toggleLike('${post.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${isLiked ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-600 hover:bg-rose-100'}">
-                        ♥ ${post.likes.length}
-                      </button>
-                      ${EMOJIS.map((em) => {
-                        const reactors = getEmojiUserIds(post, em);
-                        const hasReacted = Boolean(current && reactors.includes(current.id));
-                        return `
-                          <button type="button" onclick="addEmoji('${post.id}', '${em}')" class="px-2 py-0.5 rounded-full text-[11px] font-medium transition ${hasReacted ? 'bg-pink-600 text-white' : 'bg-slate-100 hover:bg-pink-50 text-slate-700'}">
-                            ${em} ${reactors.length}
-                          </button>
-                        `;
-                      }).join('')}
-                    </div>
-                    ${reactorsArr.length ? `
-                      <div class="flex flex-wrap items-center gap-1">
-                        ${reactorsArr.map(({ uid, emojis }) => {
-                          const ru = db.users.find((u) => u.id === uid) || { id: uid, name: uid, role: 'student' };
-                          return `
-                            <button type="button" onclick="openProfile('${ru.id}')" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-pink-50 border border-pink-100 text-[10px] text-slate-700 hover:bg-pink-100">
-                              ${avatarHTML(ru, 'w-3.5 h-3.5 text-[8px]')}
-                              <span>${ru.name}</span>
-                              <span>${emojis.join('')}</span>
-                            </button>
-                          `;
-                        }).join('')}
-                      </div>
-                    ` : ''}
-                    <div class="space-y-1 max-h-24 overflow-y-auto text-[11px]">
-                      ${post.comments.map((c) => {
-                        const cu = db.users.find((u) => u.id === c.authorId);
-                        return `<div class="bg-slate-50 px-2 py-1 rounded-lg"><span class="font-semibold">${cu ? cu.name : c.authorId}:</span> ${c.text}</div>`;
-                      }).join('')}
-                    </div>
-                  </div>
-                  <div class="space-y-1.5 pt-2 border-t border-slate-100">
-                    <form onsubmit="submitComment(event, '${post.id}', 'profile')" class="flex gap-1">
-                      <input id="comment-input-profile-${post.id}" type="text" class="flex-1 px-2.5 py-1 rounded-lg border border-slate-200 text-[11px]" placeholder="แสดงความคิดเห็น..." />
-                      <button type="submit" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-semibold">ส่ง</button>
-                    </form>
-                    ${(isOwner || canDelete) ? `
-                      <div class="flex items-center justify-end gap-2 text-[11px]">
-                        ${isOwner ? `<button type="button" onclick="openEditPost('${post.id}')" class="text-sky-600 hover:underline font-medium">✏️ แก้ไข</button>` : ''}
-                        ${canDelete ? `<button type="button" onclick="confirmDeletePost('${post.id}')" class="text-rose-600 hover:underline font-medium">🗑️ ลบ</button>` : ''}
-                      </div>
-                    ` : ''}
-                  </div>
-                </div>
-              </article>
-            `;
-          }).join('')
+        ? posts.map((post) => `
+            <article class="rounded-2xl overflow-hidden border border-pink-100 bg-white shadow-xs">
+              <img src="${window.escapeHTML(post.images[0])}" alt="ผลงาน" class="w-full aspect-square object-cover" />
+              <div class="p-3 text-xs sm:text-sm text-slate-800 whitespace-pre-line">${window.escapeHTML(post.caption)}</div>
+            </article>
+          `).join('')
         : '<p class="col-span-full text-center text-sm text-slate-400 py-8">ยังไม่มีผลงานที่เผยแพร่</p>';
     }
 
     async function renderAll() {
       const user = getCurrentUser();
-      const authNav = document.getElementById('auth-nav-actions');
-      if (authNav) {
-        authNav.classList.toggle('hidden', Boolean(user));
-        authNav.classList.toggle('flex', !user);
-      }
-
-      const userNav = document.getElementById('user-nav-actions');
-      if (userNav) {
-        userNav.classList.toggle('hidden', !user);
-        userNav.classList.toggle('flex', Boolean(user));
-      }
-
-      if (user) {
-        const count = db.notifications.filter((n) => n.toUserId === user.id).length;
-        const badge = document.getElementById('notif-badge');
-        if (badge) {
-          badge.textContent = count;
-          badge.classList.toggle('hidden', count === 0);
-        }
-      }
-
+      document.getElementById('auth-nav-actions')?.classList.toggle('hidden', Boolean(user));
+      document.getElementById('user-nav-actions')?.classList.toggle('hidden', !user);
+      document.getElementById('user-nav-actions')?.classList.toggle('flex', Boolean(user));
       window.applySchoolLogo();
       await renderAdminPanel();
       renderFeed();
       renderUpdates();
-      const profileView = document.getElementById('profile-view');
-      if (profileView && !profileView.classList.contains('hidden')) {
-        renderProfile(viewingProfileId || (user && user.id));
-      }
     }
 
     (function initNumbers() {
