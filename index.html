@@ -1850,5 +1850,39 @@
 
     renderAll();
   </script>
-</body>
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const supabase = createClient(
+    "https://fbaveolblvlzjgdganvu.supabase.co",
+    "sb_publishable_5V1CBaQsYSTNKFqOjVxBPQ_qyFA4aKW"
+  );
+
+  window.sbAuth = {
+    async login(email, password) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      return data.user;
+    },
+    async logout() {
+      await supabase.auth.signOut();
+    },
+    async resetPassword(email) {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname,
+      });
+      if (error) throw error;
+    },
+    async getProfile() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return null;
+      const { data } = await supabase
+        .from("profiles")
+        .select("role, display_name")
+        .eq("id", user.id)
+        .single();
+      return data || null;
+    }
+  };
+</script>
 </html>
